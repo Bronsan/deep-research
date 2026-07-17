@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="description" content="AI Deep Research Pipeline — 轻量级多智能体协同调研系统">
+<title>Deep Research Pipeline — AI 自动化深度调研</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root{
+    --bg:#06080d;--surface:#0c1019;--surface2:#111620;--border:rgba(255,255,255,.06);
+    --ink:#eaeef4;--muted:#747b8e;--muted2:#4b5262;
+    --blue:#4d8eff;--green:#3dd68c;--purple:#b18aff;--teal:#3ccfcf;--amber:#f0b050;
+    --radius:16px;--radius-sm:10px;
+    --ease-out:cubic-bezier(0.23,1,0.32,1);
+    --ease-in-out:cubic-bezier(0.77,0,0.175,1);
+}
+*,::before,::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;font-size:15px}
+body{
+    font-family:'Inter',-apple-system,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+}
+body::before{
+    content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:radial-gradient(ellipse 70% 60% at 15% 0%,rgba(77,142,255,.04),transparent),
+               radial-gradient(ellipse 50% 70% at 85% 80%,rgba(177,138,255,.03),transparent),
+               radial-gradient(ellipse 40% 40% at 50% 50%,rgba(60,207,207,.02),transparent);
+}
+.wrap{max-width:1080px;margin:0 auto;padding:0 28px;position:relative;z-index:1}
+
+/* Nav */
+.nav{
+    position:sticky;top:0;z-index:100;padding:12px 0;
+    background:rgba(12,16,25,.78);backdrop-filter:blur(18px);
+    border-bottom:1px solid var(--border);
+    transition:border-color .3s var(--ease-out);
+}
+.nav .wrap{display:flex;align-items:center;gap:14px}
+.nav-logo{
+    font-size:17px;font-weight:700;color:var(--ink);text-decoration:none;
+    display:flex;align-items:center;gap:8px;
+}
+.nav-logo span{color:var(--blue)}
+.nav-links{margin-left:auto;display:flex;gap:8px}
+.nav-links a{
+    color:var(--muted);text-decoration:none;font-size:13px;font-weight:500;
+    padding:6px 12px;border-radius:6px;transition:background .15s,color .15s;
+}
+.nav-links a:hover{background:var(--surface2);color:var(--ink)}
+.nav-links a:active{transform:scale(.97)}
+.nav-github{
+    background:var(--surface2);color:var(--ink)!important;
+    border:1px solid var(--border);
+    display:flex;align-items:center;gap:4px;
+}
+
+/* Hero */
+.hero{padding:120px 0 80px;text-align:center;position:relative}
+.hero::before{
+    content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);
+    width:600px;height:1px;
+    background:linear-gradient(90deg,transparent,var(--blue),var(--purple),var(--teal),transparent);
+    opacity:.4;
+    animation:fadeIn 1s var(--ease-out);
+}
+.hero-badge{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:4px 14px;border-radius:99px;
+    background:rgba(77,142,255,.08);border:1px solid rgba(77,142,255,.15);
+    color:var(--blue);font-size:12px;font-weight:600;margin-bottom:20px;
+    animation:badgeIn .6s var(--ease-out);
+}
+.hero-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--blue);animation:pulse 2s var(--ease-out) infinite}
+.hero h1{
+    font-size:clamp(38px,7vw,64px);font-weight:800;line-height:1.1;margin-bottom:16px;
+    animation:titleIn .7s var(--ease-out).1s both;
+    background:linear-gradient(135deg,#fff 30%,#7eaaff,#b18aff,#3ccfcf 90%);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    letter-spacing:-.02em;
+}
+.hero p{
+    font-size:17px;color:var(--muted);max-width:540px;margin:0 auto 28px;
+    animation:titleIn .7s var(--ease-out).2s both;
+    line-height:1.6;
+}
+.hero-btns{
+    display:flex;gap:10px;justify-content:center;flex-wrap:wrap;
+    animation:titleIn .7s var(--ease-out).3s both;
+}
+.btn{
+    display:inline-flex;align-items:center;gap:6px;padding:11px 22px;
+    border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;
+    transition:transform .16s var(--ease-out),opacity .16s var(--ease-out),box-shadow .16s var(--ease-out);
+    cursor:pointer;border:none;
+}
+.btn:active{transform:scale(.97)}
+.btn-p{background:var(--blue);color:#fff;box-shadow:0 4px 16px rgba(77,142,255,.2)}
+.btn-p:hover{box-shadow:0 6px 24px rgba(77,142,255,.3)}
+.btn-o{background:transparent;color:var(--ink);border:1px solid var(--border)}
+.btn-o:hover{border-color:var(--muted2)}
+
+/* Stats bar */
+.stats{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:12px;
+    padding:40px 0 60px;
+    animation:badgeIn .8s var(--ease-out).4s both;
+}
+.stat{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);
+    padding:22px;text-align:center;transition:border-color .3s var(--ease-out);
+}
+.stat:hover{border-color:rgba(77,142,255,.2)}
+.stat-num{font-size:30px;font-weight:800;font-family:'JetBrains Mono',monospace}
+.stat-label{font-size:12px;color:var(--muted);margin-top:4px;font-weight:500}
+
+/* Section */
+.section{padding:60px 0}
+.section-label{
+    text-transform:uppercase;font-size:11px;font-weight:700;letter-spacing:.12em;
+    color:var(--blue);margin-bottom:8px;
+}
+.section-title{font-size:32px;font-weight:700;margin-bottom:10px;letter-spacing:-.01em}
+.section-desc{color:var(--muted);font-size:15px;max-width:500px;margin-bottom:40px}
+
+/* Pipeline diagram */
+.pipeline{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:14px;
+    position:relative;
+}
+.pipeline::before{
+    content:'';position:absolute;top:50%;left:25%;right:25%;height:1px;
+    background:linear-gradient(90deg,var(--blue),var(--purple),var(--teal));
+    opacity:.3;
+}
+.pipe-step{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:28px 24px;text-align:center;position:relative;z-index:1;
+    transition:border-color .3s var(--ease-out),transform .3s var(--ease-out);
+}
+.pipe-step:hover{border-color:rgba(177,138,255,.2);transform:translateY(-2px)}
+.pipe-num{
+    width:32px;height:32px;border-radius:50%;margin:0 auto 12px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:700;font-family:'JetBrains Mono',monospace;
+}
+.pipe-step:nth-child(1) .pipe-num{background:rgba(77,142,255,.12);color:var(--blue);border:1px solid rgba(77,142,255,.2)}
+.pipe-step:nth-child(2) .pipe-num{background:rgba(177,138,255,.12);color:var(--purple);border:1px solid rgba(177,138,255,.2)}
+.pipe-step:nth-child(3) .pipe-num{background:rgba(60,207,207,.12);color:var(--teal);border:1px solid rgba(60,207,207,.2)}
+.pipe-step h3{font-size:16px;font-weight:600;margin-bottom:6px}
+.pipe-step p{font-size:13px;color:var(--muted);line-height:1.5}
+
+/* Features grid */
+.features{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.feature{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:24px;transition:border-color .3s var(--ease-out);
+}
+.feature:hover{border-color:rgba(77,142,255,.15)}
+.feature-icon{font-size:22px;margin-bottom:10px}
+.feature h3{font-size:15px;font-weight:600;margin-bottom:5px}
+.feature p{font-size:13px;color:var(--muted);line-height:1.6}
+
+/* Code block */
+.code-block{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:22px 26px;overflow:auto;margin:20px 0;
+}
+.code-block pre{
+    font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.8;
+    color:var(--muted);
+}
+.keyword{color:var(--blue)}.string{color:var(--green)}.comment{color:var(--muted2)}.fn{color:var(--purple)}.type{color:var(--teal)}
+
+/* Specs */
+.specs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.spec{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);
+    padding:16px;text-align:center
+}
+.spec-icon{font-size:20px;margin-bottom:6px}
+.spec h4{font-size:13px;font-weight:600}
+
+/* CTA */
+.cta{
+    text-align:center;padding:80px 0;
+    animation:badgeIn 1s var(--ease-out);
+}
+.cta h2{font-size:28px;font-weight:700;margin-bottom:8px}
+.cta p{color:var(--muted);margin-bottom:20px;font-size:14px}
+
+/* Footer */
+.footer{text-align:center;padding:28px 0;border-top:1px solid var(--border);color:var(--muted2);font-size:12px}
+
+/* Animations */
+@keyframes fadeIn{to{opacity:1}}
+@keyframes badgeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes titleIn{from{opacity:0;transform:translateY(20px);filter:blur(4px)}}
+@keyframes pulse{50%{opacity:.3}}
+
+/* Responsive */
+@media(max-width:768px){
+    .hero h1{font-size:34px}.hero p{font-size:15px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .pipeline{grid-template-columns:1fr}
+    .pipeline::before{display:none}
+    .features{grid-template-columns:1fr}
+    .specs{grid-template-columns:repeat(2,1fr)}
+    .nav-links a{font-size:12px;padding:4px 8px}
+}
+@media(prefers-reduced-motion:reduce){
+    *,::before,::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+    <div class="wrap">
+        <a href="#" class="nav-logo"><span>◈</span> Deep Research</a>
+        <div class="nav-links">
+            <a href="#pipeline">流水线</a>
+            <a href="#features">特性</a>
+            <a href="#specs">技术栈</a>
+            <a href="#quickstart">快速开始</a>
+            <a href="https://github.com/Bronsan/deep-research" class="nav-github">⭐ GitHub</a>
+        </div>
+    </div>
+</nav>
+
+<section class="hero">
+    <div class="wrap">
+        <div class="hero-badge"><span class="dot"></span> AI Multi-Agent Research Pipeline</div>
+        <h1>Deep Research<br>Pipeline</h1>
+        <p>摒弃庞大框架，采用轻量级原生代码驱动的多智能体编排。三阶段流水线自动完成信息搜集、分析洞察与报告生成。</p>
+        <div class="hero-btns">
+            <a href="https://github.com/Bronsan/deep-research" class="btn btn-p">⭐ Star on GitHub</a>
+            <a href="#pipeline" class="btn btn-o">查看架构 ↓</a>
+        </div>
+    </div>
+</section>
+
+<div class="wrap">
+    <div class="stats">
+        <div class="stat"><div class="stat-num" style="color:var(--blue)">3</div><div class="stat-label">AI Agent 协同</div></div>
+        <div class="stat"><div class="stat-num" style="color:var(--purple)"><500ms</div><div class="stat-label">单次分析耗时</div></div>
+        <div class="stat"><div class="stat-num" style="color:var(--teal)">Go</div><div class="stat-label">原生编译语言</div></div>
+        <div class="stat"><div class="stat-num" style="color:var(--amber)">0</div><div class="stat-label">框架依赖</div></div>
+    </div>
+</div>
+
+<!-- Pipeline -->
+<div class="wrap" id="pipeline">
+    <div class="section" style="padding-top:0">
+        <div class="section-label">Architecture</div>
+        <div class="section-title">三阶段智能流水线</div>
+        <div class="section-desc">从信息搜集到报告输出，全自动协同工作。</div>
+        <div class="pipeline">
+            <div class="pipe-step">
+                <div class="pipe-num">1</div>
+                <h3>ResearcherAgent</h3>
+                <p>自动搜索 3-5 个核心关键词，抓取网页内容，多源交叉验证，输出结构化原始数据。</p>
+            </div>
+            <div class="pipe-step">
+                <div class="pipe-num">2</div>
+                <h3>AnalystAgent</h3>
+                <p>纯文本处理，强制 JSON 结构化输出。提取关键趋势与数据支撑，带自动重试校验。</p>
+            </div>
+            <div class="pipe-step">
+                <div class="pipe-num">3</div>
+                <h3>WriterAgent</h3>
+                <p>根据模板生成 Markdown 报告，内建 Rule-based 格式检查，缺 ## 或 ** 自动重写。</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Code example -->
+<div class="wrap">
+    <div class="code-block"><pre>
+<span class="comment">// 三阶段流水线 — 一行代码跑完整流程</span>
+<span class="fn">func</span> <span class="type">main</span>() {
+    topic := <span class="string">"AI Agent 多智能体协作"</span>
+
+    <span class="comment">// Stage 1</span>
+    rawData := <span class="fn">ResearcherAgent</span>.Research(topic)
+
+    <span class="comment">// Stage 2</span>
+    insights := <span class="fn">AnalystAgent</span>.Analyze(rawData)
+
+    <span class="comment">// Stage 3</span>
+    report := <span class="fn">WriterAgent</span>.Write(topic, insights)
+
+    <span class="fn">saveReport</span>(report)  <span class="comment">// → ./output/report.md</span>
+}</pre></div>
+</div>
+
+<!-- Features -->
+<div class="wrap" id="features">
+    <div class="section">
+        <div class="section-label">Features</div>
+        <div class="section-title">设计哲学</div>
+        <div class="section-desc">拒绝 LangChain 式庞然大物，拥抱原生代码的力量。</div>
+        <div class="features">
+            <div class="feature">
+                <div class="feature-icon">⚡</div>
+                <h3>零框架依赖</h3>
+                <p>纯 Go 标准库 + 自研 LLM SDK 封装。不做框架的傀儡，代码完全可控。</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">🔄</div>
+                <h3>自动降级</h3>
+                <p>无 API Key 时自动切换模拟模式，Demo 直接跑。真实环境下接入 OpenAI / Claude / DeepSeek 任意模型。</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">✅</div>
+                <h3>严格类型校验</h3>
+                <p>每个阶段输出强制 JSON Schema 校验，失败自动重试。AnalystAgent 开启 JSON Mode，WriterAgent 内置 Rule-based 检查。</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">📄</div>
+                <h3>Markdown 报告</h3>
+                <p>自动生成结构严谨的调研报告：核心摘要、趋势分析、数据支撑表格、矛盾分析。一键保存到 output/。</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tech specs -->
+<div class="wrap" id="specs">
+    <div class="section">
+        <div class="section-label">Tech Stack</div>
+        <div class="section-title">技术栈</div>
+        <div class="section-desc">轻量、快速、可靠。</div>
+        <div class="specs">
+            <div class="spec"><div class="spec-icon" style="color:var(--blue)">🔷</div><h4>Go 1.21+</h4></div>
+            <div class="spec"><div class="spec-icon" style="color:var(--purple)">🤖</div><h4>OpenAI API</h4></div>
+            <div class="spec"><div class="spec-icon" style="color:var(--teal)">🔍</div><h4>DuckDuckGo</h4></div>
+            <div class="spec"><div class="spec-icon" style="color:var(--amber)">📦</div><h4>单文件 EXE</h4></div>
+        </div>
+    </div>
+</div>
+
+<!-- Quickstart -->
+<div class="wrap" id="quickstart">
+    <div class="code-block"><pre>
+<span class="comment"># 克隆项目</span>
+git clone https://github.com/Bronsan/deep-research.git
+cd deep-research
+
+<span class="comment"># 编译</span>
+cd src && go build -o ../deep-research.exe .
+
+<span class="comment"># 运行</span>
+deep-research.exe <span class="string">"AI Agent 多智能体协作"</span> deep
+
+<span class="comment"># 配置 API Key（可选）</span>
+cp .env.example .env  <span class="comment"># 编辑 .env 填入 OPENAI_API_KEY</span></pre></div>
+</div>
+
+<!-- CTA -->
+<div class="wrap">
+    <div class="cta">
+        <h2>开始深度调研</h2>
+        <p>开源免费，零框架依赖，纯 Go 编译。</p>
+        <a href="https://github.com/Bronsan/deep-research" class="btn btn-p" style="font-size:15px;padding:13px 28px">⭐ Star on GitHub</a>
+    </div>
+</div>
+
+<footer class="footer">
+    <div class="wrap">Deep Research Pipeline · AI Multi-Agent Orchestration · Open Source</div>
+</footer>
+
+<script>
+// 滚动渐显动画
+const observer=new IntersectionObserver((e)=>{
+    e.forEach(el=>{
+        if(el.isIntersecting){
+            el.target.style.animation='badgeIn .6s cubic-bezier(0.23,1,0.32,1) forwards';
+            observer.unobserve(el.target)
+        }
+    })
+},{threshold:.15});
+document.querySelectorAll('.pipe-step,.feature,.spec,.stat,.code-block').forEach(el=>{
+    el.style.opacity='0'
+    observer.observe(el)
+});
+</script>
+</body>
+</html>
